@@ -1,0 +1,31 @@
+[package]
+name = "g304-kde"
+version = "0.1.0"
+edition = "2024"
+description = "Logitech G304 DPI & sensitivity controller with HID++ 2.0 and KDE Plasma 6.3.6 integration"
+license = "MIT"
+authors = ["iamiky"]
+
+[[bin]]
+name = "g304-kde"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+ctrlc = "3"
+dirs = "6"
+eframe = { version = "0.31", default-features = false, features = ["glow", "wayland", "x11", "default_fonts"] }
+egui = "0.31"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+zbus = { version = "5", default-features = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

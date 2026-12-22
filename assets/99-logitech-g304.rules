@@ -1,0 +1,8 @@
+# Logitech G304 / G305 (WPID 046d:4074) & Lightspeed USB Receiver (046d:c53f)
+# Cho phép user hiện tại truy cập /dev/hidraw* không cần sudo trên Linux / KDE Plasma 6
+
+# Dedicated logitech-hidpp-device node (HID_ID=0003:0000046D:00004074)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:4074.*", MODE="0660", TAG+="uaccess"
+
+# Lightspeed USB Receiver (046d:c53f)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c53f", MODE="0660", TAG+="uaccess"

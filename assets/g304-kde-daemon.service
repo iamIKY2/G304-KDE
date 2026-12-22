@@ -1,0 +1,13 @@
+[Unit]
+Description=Logitech G304 DPI & Sensitivity Daemon for KDE Plasma 6.3.6
+PartOf=graphical-session.target
+After=graphical-session.target plasma-kwin_wayland.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/g304-kde daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Soft badge elevation shadow (fits cleanly inside 512x512 with zero clipping) -->
+    <filter id="badgeShadow" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000000" flood-opacity="0.48"/>
+    </filter>
+
+    <!-- Mouse body elevation shadow onto badge -->
+    <filter id="mouseShadow" x="-25%" y="-15%" width="150%" height="135%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#040608" flood-opacity="0.75"/>
+    </filter>
+
+    <!-- KDE Breeze Dark badge background -->
+    <linearGradient id="badgeBg" x1="0.12" y1="0" x2="0.88" y2="1">
+      <stop offset="0%" stop-color="#2D3540"/>
+      <stop offset="48%" stop-color="#1E232A"/>
+      <stop offset="100%" stop-color="#12161B"/>
+    </linearGradient>
+
+    <!-- Badge crisp inner rim -->
+    <linearGradient id="badgeRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6DD0FF" stop-opacity="0.58"/>
+      <stop offset="42%" stop-color="#3DAEE9" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <!-- Ambient Plasma Blue radial backdrop behind mouse -->
+    <radialGradient id="plasmaAura" gradientUnits="userSpaceOnUse" cx="256" cy="226" r="215">
+      <stop offset="0%" stop-color="#3DAEE9" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#1E73A1" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#3DAEE9" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Pure-gradient mouse shadow fallback (ensures depth even in QtSvg without filters) -->
+    <radialGradient id="mouseFloorShadow" gradientUnits="userSpaceOnUse" cx="256" cy="296" r="158">
+      <stop offset="0%" stop-color="#040608" stop-opacity="0.78"/>
+      <stop offset="68%" stop-color="#040608" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#040608" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- G304 mouse shell matte graphite gradient -->
+    <linearGradient id="mouseShell" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#48525E"/>
+      <stop offset="26%" stop-color="#313943"/>
+      <stop offset="68%" stop-color="#232830"/>
+      <stop offset="100%" stop-color="#171B20"/>
+    </linearGradient>
+
+    <!-- Mouse top sheen -->
+    <radialGradient id="shellSheen" gradientUnits="userSpaceOnUse" cx="256" cy="186" r="150">
+      <stop offset="0%" stop-color="#8CA0B5" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#45505E" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Mouse outer catchlight rim -->
+    <linearGradient id="mouseRim" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#A6BDD4" stop-opacity="0.78"/>
+      <stop offset="32%" stop-color="#3DAEE9" stop-opacity="0.50"/>
+      <stop offset="72%" stop-color="#4B5868" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#14181D" stop-opacity="0.85"/>
+    </linearGradient>
+
+    <!-- Pure-gradient LED bloom (userSpaceOnUse ensures identical glow in QtSvg & librsvg) -->
+    <radialGradient id="ledHaloShell" gradientUnits="userSpaceOnUse" cx="256" cy="255" r="56">
+      <stop offset="0%" stop-color="#3DAEE9" stop-opacity="0.52"/>
+      <stop offset="42%" stop-color="#3DAEE9" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#3DAEE9" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="ledHaloOuter" gradientUnits="userSpaceOnUse" cx="256" cy="255" r="25">
+      <stop offset="0%" stop-color="#3DAEE9" stop-opacity="0.78"/>
+      <stop offset="45%" stop-color="#3DAEE9" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#3DAEE9" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="ledHaloCore" gradientUnits="userSpaceOnUse" cx="256" cy="255" r="11">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="36%" stop-color="#B8EEFF" stop-opacity="0.98"/>
+      <stop offset="70%" stop-color="#3DAEE9" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#3DAEE9" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Scroll wheel metallic finish -->
+    <linearGradient id="wheelGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#14181D"/>
+      <stop offset="34%" stop-color="#495461"/>
+      <stop offset="54%" stop-color="#657384"/>
+      <stop offset="100%" stop-color="#14181D"/>
+    </linearGradient>
+
+    <!-- Lightspeed wireless arc gradients -->
+    <linearGradient id="arcGrad1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3DAEE9" stop-opacity="0.08"/>
+      <stop offset="50%" stop-color="#80DCFF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#3DAEE9" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <linearGradient id="arcGrad2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3DAEE9" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#5AC8FA" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#3DAEE9" stop-opacity="0.05"/>
+    </linearGradient>
+
+    <!-- Crisp Logitech-inspired G palm emblem gradient -->
+    <linearGradient id="gLogoGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#8EE0FF"/>
+      <stop offset="48%" stop-color="#3DAEE9"/>
+      <stop offset="100%" stop-color="#1F85BD"/>
+    </linearGradient>
+
+    <!-- Clip inside mouse silhouette -->
+    <clipPath id="mouseClip">
+      <path d="M 256 126
+               C 203 126, 167 153, 162 204
+               C 159 235, 161 267, 158 302
+               C 154 355, 176 419, 225 435
+               C 235 438.5, 245 440, 256 440
+               C 267 440, 277 438.5, 287 435
+               C 336 419, 358 355, 354 302
+               C 351 267, 353 235, 350 204
+               C 345 153, 309 126, 256 126 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Rounded Squircle App Badge -->
+  <g filter="url(#badgeShadow)">
+    <rect x="32" y="28" width="448" height="448" rx="102" fill="url(#badgeBg)"/>
+    <rect x="32" y="28" width="448" height="448" rx="102" fill="url(#plasmaAura)"/>
+    <rect x="34" y="30" width="444" height="444" rx="100" fill="none" stroke="url(#badgeRim)" stroke-width="3"/>
+  </g>
+
+  <!-- Subtle architectural Plasma ring -->
+  <circle cx="256" cy="284" r="152" fill="none" stroke="#3DAEE9" stroke-opacity="0.11" stroke-width="2"/>
+
+  <!-- Wireless Lightspeed Signal Arcs (pure vector + layered soft glow for universal SVG rendering) -->
+  <g fill="none" stroke-linecap="round">
+    <!-- Soft outer bloom strokes -->
+    <path d="M 194 102 A 92 92 0 0 1 318 102" stroke="#3DAEE9" stroke-width="15" stroke-opacity="0.18"/>
+    <path d="M 167 78 A 126 126 0 0 1 345 78" stroke="#3DAEE9" stroke-width="13" stroke-opacity="0.11"/>
+    <!-- Crisp bright core arcs -->
+    <path d="M 194 102 A 92 92 0 0 1 318 102" stroke="url(#arcGrad1)" stroke-width="7.5"/>
+    <path d="M 167 78 A 126 126 0 0 1 345 78" stroke="url(#arcGrad2)" stroke-width="6.5"/>
+  </g>
+
+  <!-- Ground shadow ellipse under mouse (always visible even without SVG filters) -->
+  <ellipse cx="256" cy="296" rx="112" ry="164" fill="url(#mouseFloorShadow)"/>
+
+  <!-- G304 Signature Left-Side Thumb Buttons (Forward / Back) -->
+  <g>
+    <path d="M 159 224 L 151 229 C 148 231 148 236 148 254 C 148 260 150 263 158 265 Z"
+          fill="#313B46" stroke="#62758A" stroke-width="1.6"/>
+    <path d="M 158 272 L 150 276 C 148 278 148 283 148 300 C 148 306 150 309 157 312 Z"
+          fill="#28303A" stroke="#536578" stroke-width="1.6"/>
+  </g>
+
+  <!-- Logitech G304 Compact Symmetric Egg-Shaped Body -->
+  <g filter="url(#mouseShadow)">
+    <path d="M 256 126
+             C 203 126, 167 153, 162 204
+             C 159 235, 161 267, 158 302
+             C 154 355, 176 419, 225 435
+             C 235 438.5, 245 440, 256 440
+             C 267 440, 277 438.5, 287 435
+             C 336 419, 358 355, 354 302
+             C 351 267, 353 235, 350 204
+             C 345 153, 309 126, 256 126 Z"
+          fill="url(#mouseShell)"/>
+  </g>
+
+  <!-- Clipped Internal Details -->
+  <g clip-path="url(#mouseClip)">
+    <!-- Soft overhead shell lighting -->
+    <rect x="148" y="120" width="216" height="330" fill="url(#shellSheen)"/>
+
+    <!-- Left / Right click button center split -->
+    <line x1="256" y1="124" x2="256" y2="244" stroke="#0E1115" stroke-width="4.2"/>
+    <line x1="258.5" y1="128" x2="258.5" y2="242" stroke="#607184" stroke-opacity="0.34" stroke-width="1.2"/>
+
+    <!-- Signature G304 AA battery-cover curved seam (sits cleanly below the DPI LED) -->
+    <path d="M 154 256 C 188 274, 218 282, 256 282 C 294 282, 324 274, 358 256"
+          fill="none" stroke="#0F1216" stroke-width="3.2"/>
+    <path d="M 154 259.2 C 188 277.2, 218 285.2, 256 285.2 C 294 285.2, 324 277.2, 358 259.2"
+          fill="none" stroke="#6E8296" stroke-opacity="0.28" stroke-width="1.3"/>
+
+    <!-- Subtle ergonomic flank highlights -->
+    <path d="M 178 274 C 172 332, 188 392, 228 422"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.065" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M 334 274 C 340 332, 324 392, 284 422"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="5.5" stroke-linecap="round"/>
+
+    <!-- Cyan ambient light cast onto shell around the DPI LED -->
+    <circle cx="256" cy="255" r="56" fill="url(#ledHaloShell)"/>
+  </g>
+
+  <!-- Crisp Outer Mouse Rim Highlight -->
+  <path d="M 256 126
+           C 203 126, 167 153, 162 204
+           C 159 235, 161 267, 158 302
+           C 154 355, 176 419, 225 435
+           C 235 438.5, 245 440, 256 440
+           C 267 440, 277 438.5, 287 435
+           C 336 419, 358 355, 354 302
+           C 351 267, 353 235, 350 204
+           C 345 153, 309 126, 256 126 Z"
+        fill="none" stroke="url(#mouseRim)" stroke-width="3.2"/>
+
+  <!-- Scroll Wheel Housing + Metallic Wheel -->
+  <rect x="239" y="150" width="34" height="60" rx="17" fill="#0F1216" stroke="#424D5B" stroke-width="1.5"/>
+  <rect x="243" y="154" width="26" height="52" rx="13" fill="url(#wheelGrad)"/>
+  <g stroke="#14181D" stroke-width="2.2" stroke-linecap="round" opacity="0.82">
+    <line x1="247" y1="165" x2="265" y2="165"/>
+    <line x1="247" y1="173" x2="265" y2="173"/>
+    <line x1="247" y1="181" x2="265" y2="181"/>
+    <line x1="247" y1="189" x2="265" y2="189"/>
+    <line x1="247" y1="197" x2="265" y2="197"/>
+  </g>
+
+  <!-- Physical DPI Button (Button 6) -->
+  <rect x="245" y="219" width="22" height="21" rx="6.5" fill="#12161B" stroke="#536476" stroke-width="1.6"/>
+  <rect x="249" y="223" width="14" height="13" rx="3.8" fill="#262E38"/>
+
+  <!-- Signature Glowing Plasma Blue (#3DAEE9) DPI Indicator LED -->
+  <circle cx="256" cy="255" r="25" fill="url(#ledHaloOuter)"/>
+  <circle cx="256" cy="255" r="11" fill="url(#ledHaloCore)"/>
+  <circle cx="256" cy="255" r="6.5" fill="#3DAEE9" fill-opacity="0.72"/>
+  <circle cx="256" cy="255" r="3.4" fill="#FFFFFF"/>
+
+  <!-- Sleek Flat-Cut Geometric "G" Emblem on Palm Rest -->
+  <g fill="none" stroke="url(#gLogoGrad)" stroke-width="12" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M 284 328
+             A 36 36 0 1 0 291 356
+             L 258 356"/>
+  </g>
+</svg>

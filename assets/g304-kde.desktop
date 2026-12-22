@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Logitech G304 Controller
+Comment=Điều khiển nút DPI & độ nhạy chuột Logitech G304 trên KDE Plasma 6.3.6
+Exec=%h/.local/bin/g304-kde gui
+Icon=g304-kde
+StartupWMClass=g304-kde
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;Utility;
+Keywords=logitech;g304;g305;dpi;mouse;kde;plasma;
