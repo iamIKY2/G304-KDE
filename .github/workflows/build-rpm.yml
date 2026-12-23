@@ -1,0 +1,71 @@
+name: Build Fedora Package (.rpm)
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  PKG_NAME: g304-kde
+
+jobs:
+  build-rpm:
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:latest
+    steps:
+      - name: Install Fedora build tools
+        run: |
+          dnf install -y gcc make rpm-build systemd-rpm-macros git
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable (>= 1.85 for edition 2024)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Cargo registry & build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run unit tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Build .rpm package
+        id: pkg
+        run: |
+          VERSION="$(awk -F'"' '/^version =/{print $2; exit}' Cargo.toml)"
+          chmod +x scripts/build-rpm.sh
+          FORCE_CARGO_BUILD=0 ./scripts/build-rpm.sh "$PWD"
+          RPM_FILE="$(ls -1 ${PKG_NAME}-${VERSION}-*.rpm | head -n 1)"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "rpm_file=${RPM_FILE}" >> "$GITHUB_OUTPUT"
+          ls -lh "${RPM_FILE}"
+          rpm -qpl "${RPM_FILE}"
+
+      - name: Upload .rpm artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.rpm_file }}
+          path: ${{ steps.pkg.outputs.rpm_file }}
+
+      - name: Publish GitHub Release with .rpm
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.pkg.outputs.version }}
+          name: g304-kde v${{ steps.pkg.outputs.version }}
+          files: ${{ steps.pkg.outputs.rpm_file }}
+          generate_release_notes: true
+          make_latest: "true"

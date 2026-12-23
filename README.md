@@ -105,7 +105,26 @@ rustup-init
 
 ## 3. Cài đặt & Cấu hình bắt buộc
 
-### Cách 1: Cài đặt tự động bằng script (Khuyến nghị)
+### Cách 1: Cài đặt nhanh bằng gói `.deb` (Parrot OS / Debian / Ubuntu) hoặc `.rpm` (Fedora)
+
+Tải gói mới nhất từ **GitHub Releases** (hoặc **Actions → Artifacts** được build tự động bởi [build-deb.yml](.github/workflows/build-deb.yml) & [build-rpm.yml](.github/workflows/build-rpm.yml)):
+
+**Parrot OS / Debian / Ubuntu (`.deb`):**
+```bash
+sudo apt install ./g304-kde_<version>_amd64.deb
+systemctl --user daemon-reload
+systemctl --user enable --now g304-kde-daemon.service
+```
+
+**Fedora KDE (`.rpm`):**
+```bash
+sudo dnf install ./g304-kde-<version>-1.*.x86_64.rpm
+systemctl --user daemon-reload
+systemctl --user enable --now g304-kde-daemon.service
+```
+*(Có thể tự đóng gói `.rpm` cục bộ trên Fedora bằng `./scripts/build-rpm.sh` — cần cài `rpm-build`.)*
+
+### Cách 2: Cài đặt tự động bằng script từ mã nguồn
 
 ```bash
 git clone https://github.com/<ten-cua-ban>/Mouse-G304.git
@@ -115,15 +134,15 @@ chmod +x scripts/install.sh
 ```
 
 Script `scripts/install.sh` sẽ tự động thực hiện đủ 5 bước:
-1. Build bản release (`target/release/g304-kde`) nếu chưa có.
+1. Build bản release (`target/release/g304-kde`).
 2. Cài binary vào `~/.local/bin/g304-kde`.
 3. Cài bộ icon (`assets/icons/`) vào `~/.local/share/icons/hicolor/` và launcher `~/.local/share/applications/g304-kde.desktop`.
-4. Cài udev rule vào `/etc/udev/rules.d/99-logitech-g304.rules` (cần `sudo`) và reload `udevadm`.
+4. Cài udev rule vào `/etc/udev/rules.d/70-logitech-g304.rules` (cần `sudo`) và reload `udevadm`.
 5. Cài và kích hoạt `systemd --user` service tại `~/.config/systemd/user/g304-kde-daemon.service`.
 
 > **Quan trọng:** Đảm bảo `~/.local/bin` nằm trong `$PATH` để gọi trực tiếp lệnh `g304-kde` từ terminal. Sau lần đầu cài udev rule, nếu vẫn báo `PermissionDenied` khi truy cập `/dev/hidraw*`, hãy **rút và cắm lại đầu thu USB Lightspeed 1 lần**.
 
-### Cách 2: Cấu hình thủ công (nếu không dùng `install.sh`)
+### Cách 3: Cấu hình thủ công (nếu không dùng `install.sh`)
 
 1. **Build dự án:**
    ```bash
@@ -133,7 +152,7 @@ Script `scripts/install.sh` sẽ tự động thực hiện đủ 5 bước:
 
 2. **Cấp quyền truy cập `/dev/hidraw*` không cần `sudo` (bắt buộc):**
    ```bash
-   sudo cp assets/99-logitech-g304.rules /etc/udev/rules.d/99-logitech-g304.rules
+   sudo cp assets/70-logitech-g304.rules /etc/udev/rules.d/70-logitech-g304.rules
    sudo udevadm control --reload-rules
    sudo udevadm trigger --subsystem-match=hidraw
    ```
@@ -263,11 +282,12 @@ assets/
 │   ├── g304-kde.svg             # Logo vector KDE Breeze Dark (scalable)
 │   ├── g304-kde-*.png           # Icon PNG (48/64/128/256/512px)
 │   └── g304-kde-64.rgba         # Icon RGBA nhúng trong GUI
-├── 99-logitech-g304.rules       # udev rule cấp quyền /dev/hidraw*
+├── 70-logitech-g304.rules       # udev rule cấp quyền /dev/hidraw*
 ├── g304-kde.desktop             # Launcher KDE Plasma 6
 └── g304-kde-daemon.service      # Dịch vụ systemd --user
 scripts/
-└── install.sh                   # Script build & cài đặt tự động
+├── install.sh                   # Script build & cài đặt tự động
+└── build-rpm.sh                 # Script đóng gói .rpm cho Fedora
 src/
 ├── main.rs                      # Điểm vào CLI / GUI / Daemon
 ├── lib.rs                       # Module root của thư viện
@@ -290,7 +310,7 @@ src/
 ## 7. Khắc phục sự cố (Troubleshooting)
 
 * **Báo `PermissionDenied` khi mở `/dev/hidraw*`:**
-  * Kiểm tra rule đã có tại `/etc/udev/rules.d/99-logitech-g304.rules`.
+  * Kiểm tra rule đã có tại `/etc/udev/rules.d/70-logitech-g304.rules`.
   * Chạy lại `sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw`.
   * Rút và cắm lại đầu thu USB Lightspeed 1 lần.
 * **Nút DPI không phản hồi hoặc GUI báo chưa kết nối daemon:**

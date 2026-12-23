@@ -73,31 +73,64 @@ pub fn run_gui(initial_config: AppConfig) -> Result<()> {
     .map_err(|e| anyhow::anyhow!("Không thể khởi chạy giao diện GUI: {e}"))
 }
 
-fn setup_breeze_style_and_fonts(ctx: &egui::Context) {
+fn load_system_vietnamese_font() -> Option<Vec<u8>> {
     let font_candidates = [
+        // Debian / Ubuntu / Parrot OS
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        // Fedora / RHEL
+        "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+        "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf",
+        // Arch Linux / Manjaro / openSUSE
+        "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+        "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
     ];
     for path in font_candidates {
         if let Ok(bytes) = std::fs::read(path) {
-            let mut fonts = FontDefinitions::default();
-            fonts
-                .font_data
-                .insert("system_vi".to_owned(), FontData::from_owned(bytes).into());
-            fonts
-                .families
-                .entry(FontFamily::Proportional)
-                .or_default()
-                .insert(0, "system_vi".to_owned());
-            fonts
-                .families
-                .entry(FontFamily::Monospace)
-                .or_default()
-                .push("system_vi".to_owned());
-            ctx.set_fonts(fonts);
-            break;
+            return Some(bytes);
         }
+    }
+
+    // Fallback via Fontconfig (`fc-match`) for any other Linux distro layout
+    if let Ok(output) = std::process::Command::new("fc-match")
+        .args(["-f", "%{file}", "sans-serif:lang=vi"])
+        .output()
+    {
+        if output.status.success() {
+            let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            let lower = path.to_lowercase();
+            if lower.ends_with(".ttf") || lower.ends_with(".otf") {
+                if let Ok(bytes) = std::fs::read(&path) {
+                    return Some(bytes);
+                }
+            }
+        }
+    }
+
+    None
+}
+
+fn setup_breeze_style_and_fonts(ctx: &egui::Context) {
+    if let Some(bytes) = load_system_vietnamese_font() {
+        let mut fonts = FontDefinitions::default();
+        fonts
+            .font_data
+            .insert("system_vi".to_owned(), FontData::from_owned(bytes).into());
+        fonts
+            .families
+            .entry(FontFamily::Proportional)
+            .or_default()
+            .insert(0, "system_vi".to_owned());
+        fonts
+            .families
+            .entry(FontFamily::Monospace)
+            .or_default()
+            .push("system_vi".to_owned());
+        ctx.set_fonts(fonts);
     }
 
     let mut visuals = egui::Visuals::dark();

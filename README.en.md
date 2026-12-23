@@ -104,15 +104,24 @@ rustup-init
 
 ## 3. Installation & Required Configuration
 
-### Option 1: Install from `.deb` package (Ubuntu / Debian / Kubuntu)
+### Option 1: Install from `.deb` (Debian / Ubuntu / Parrot OS) or `.rpm` (Fedora)
 
-Download the latest `.deb` file from **GitHub Releases** (or **Actions → Artifacts** built by [build-deb.yml](.github/workflows/build-deb.yml)):
+Download the latest package from **GitHub Releases** (or **Actions → Artifacts** built by [build-deb.yml](.github/workflows/build-deb.yml) & [build-rpm.yml](.github/workflows/build-rpm.yml)):
 
+**Debian / Ubuntu / Parrot OS (`.deb`):**
 ```bash
 sudo apt install ./g304-kde_<version>_amd64.deb
 systemctl --user daemon-reload
 systemctl --user enable --now g304-kde-daemon.service
 ```
+
+**Fedora KDE (`.rpm`):**
+```bash
+sudo dnf install ./g304-kde-<version>-1.*.x86_64.rpm
+systemctl --user daemon-reload
+systemctl --user enable --now g304-kde-daemon.service
+```
+*(You can also build the `.rpm` locally on Fedora with `./scripts/build-rpm.sh` — requires `rpm-build`.)*
 
 ### Option 2: Automated install script from source (Recommended)
 
@@ -127,7 +136,7 @@ chmod +x scripts/install.sh
 1. Builds the release binary (`target/release/g304-kde`) if not already present.
 2. Installs the binary to `~/.local/bin/g304-kde`.
 3. Installs icons (`assets/icons/`) to `~/.local/share/icons/hicolor/` and the launcher to `~/.local/share/applications/g304-kde.desktop`.
-4. Installs the udev rule to `/etc/udev/rules.d/99-logitech-g304.rules` (requires `sudo`) and reloads `udevadm`.
+4. Installs the udev rule to `/etc/udev/rules.d/70-logitech-g304.rules` (requires `sudo`) and reloads `udevadm`.
 5. Installs and enables the `systemd --user` unit at `~/.config/systemd/user/g304-kde-daemon.service`.
 
 > **Note:** Make sure `~/.local/bin` is in your `$PATH`. After installing the udev rule for the first time, if `/dev/hidraw*` still returns `PermissionDenied`, **unplug and replug the USB Lightspeed receiver once**.
@@ -142,7 +151,7 @@ chmod +x scripts/install.sh
 
 2. **Configure udev rule for rootless `/dev/hidraw*` access (required):**
    ```bash
-   sudo cp assets/99-logitech-g304.rules /etc/udev/rules.d/99-logitech-g304.rules
+   sudo cp assets/70-logitech-g304.rules /etc/udev/rules.d/70-logitech-g304.rules
    sudo udevadm control --reload-rules
    sudo udevadm trigger --subsystem-match=hidraw
    ```
@@ -268,17 +277,19 @@ systemctl --user restart g304-kde-daemon.service
 ```text
 .github/
 └── workflows/
-    └── build-deb.yml            # GitHub Actions workflow to build & release .deb
+    ├── build-deb.yml            # GitHub Actions workflow to build & release .deb
+    └── build-rpm.yml            # GitHub Actions workflow to build & release .rpm
 assets/
 ├── icons/
 │   ├── g304-kde.svg             # Scalable KDE Breeze Dark vector logo
 │   ├── g304-kde-*.png           # PNG icons (48/64/128/256/512px)
 │   └── g304-kde-64.rgba         # Embedded RGBA window icon for GUI
-├── 99-logitech-g304.rules       # udev rule for /dev/hidraw* access
+├── 70-logitech-g304.rules       # udev rule for /dev/hidraw* access
 ├── g304-kde.desktop             # KDE Plasma 6 desktop launcher
 └── g304-kde-daemon.service      # systemd --user service unit
 scripts/
-└── install.sh                   # Automated build & install script
+├── install.sh                   # Automated build & install script
+└── build-rpm.sh                 # Fedora .rpm packaging script
 src/
 ├── main.rs                      # CLI / GUI / Daemon entry point
 ├── lib.rs                       # Library root module
@@ -301,7 +312,7 @@ src/
 ## 7. Troubleshooting
 
 * **`PermissionDenied` when opening `/dev/hidraw*`:**
-  * Verify `99-logitech-g304.rules` is installed in `/etc/udev/rules.d/` (or `/lib/udev/rules.d/` for `.deb`).
+  * Verify `70-logitech-g304.rules` is installed in `/etc/udev/rules.d/` (or `/lib/udev/rules.d/` for `.deb`).
   * Run `sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw`.
   * Unplug and replug the USB Lightspeed receiver once.
 * **DPI button does not respond or GUI cannot reach the daemon:**

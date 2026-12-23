@@ -71,9 +71,9 @@ jobs:
             "assets/g304-kde-daemon.service" > "${DEB_DIR}/usr/lib/systemd/user/g304-kde-daemon.service"
           chmod 644 "${DEB_DIR}/usr/lib/systemd/user/g304-kde-daemon.service"
 
-          # udev rule
-          install -m 644 "assets/99-logitech-g304.rules" \
-            "${DEB_DIR}/lib/udev/rules.d/99-logitech-g304.rules"
+          # udev rule (priority < 73 so systemd 73-seat-late.rules applies TAG+="uaccess")
+          install -m 644 "assets/70-logitech-g304.rules" \
+            "${DEB_DIR}/lib/udev/rules.d/70-logitech-g304.rules"
 
           # Icons
           install -m 644 "assets/icons/g304-kde.svg" \
