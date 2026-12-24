@@ -47,7 +47,8 @@ pointer acceleration, and native KDE Plasma 6 OSD notifications.
 mkdir -p %{buildroot}%{_bindir}
 mkdir -p %{buildroot}%{_datadir}/applications
 mkdir -p %{buildroot}%{_datadir}/icons/hicolor/scalable/apps
-mkdir -p %{buildroot}%{_userunitdir}
+mkdir -p %{buildroot}%{_userunitdir}/graphical-session.target.wants
+mkdir -p %{buildroot}%{_sysconfdir}/xdg/autostart
 mkdir -p %{buildroot}%{_udevrulesdir}
 
 install -m 755 "${PROJECT_DIR}/target/release/${PKG_NAME}" "%{buildroot}%{_bindir}/${PKG_NAME}"
@@ -59,6 +60,15 @@ chmod 644 "%{buildroot}%{_datadir}/applications/g304-kde.desktop"
 sed 's|%h/.local/bin/g304-kde|/usr/bin/g304-kde|g' \
   "${PROJECT_DIR}/assets/g304-kde-daemon.service" > "%{buildroot}%{_userunitdir}/g304-kde-daemon.service"
 chmod 644 "%{buildroot}%{_userunitdir}/g304-kde-daemon.service"
+
+# Auto-enable background daemon for all users on graphical session login
+ln -sf "../g304-kde-daemon.service" \
+  "%{buildroot}%{_userunitdir}/graphical-session.target.wants/g304-kde-daemon.service"
+
+# XDG autostart fallback for non-systemd desktop sessions (skipped by systemd via X-systemd-skip=true)
+sed 's|%h/.local/bin/g304-kde|/usr/bin/g304-kde|g' \
+  "${PROJECT_DIR}/assets/g304-kde-daemon.desktop" > "%{buildroot}%{_sysconfdir}/xdg/autostart/g304-kde-daemon.desktop"
+chmod 644 "%{buildroot}%{_sysconfdir}/xdg/autostart/g304-kde-daemon.desktop"
 
 install -m 644 "${PROJECT_DIR}/assets/70-logitech-g304.rules" \
   "%{buildroot}%{_udevrulesdir}/70-logitech-g304.rules"
@@ -78,6 +88,9 @@ install -Dm644 "${PROJECT_DIR}/README.en.md" "%{buildroot}%{_docdir}/%{name}/REA
 if [ -f "${PROJECT_DIR}/LICENSE" ]; then
   install -Dm644 "${PROJECT_DIR}/LICENSE" "%{buildroot}%{_licensedir}/%{name}/LICENSE"
 fi
+EOF
+
+cat >> "$RPM_TOPDIR/SPECS/${PKG_NAME}.spec" <<'EOF'
 
 %post
 if command -v udevadm >/dev/null 2>&1; then
@@ -87,11 +100,67 @@ fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor >/dev/null 2>&1 || true
 fi
+
+# Automatically reload and start/restart the background daemon for active desktop user sessions
+if [ -d /run/user ] && command -v systemctl >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
+  for runtime_dir in /run/user/*; do
+    [ -S "$runtime_dir/bus" ] || continue
+    uid="${runtime_dir##*/}"
+    case "$uid" in
+      ''|*[!0-9]*) continue ;;
+    esac
+    [ "$uid" -ge 1000 ] || continue
+    user="$(getent passwd "$uid" 2>/dev/null | cut -d: -f1 || true)"
+    [ -n "$user" ] || continue
+    runuser -u "$user" -- env \
+      XDG_RUNTIME_DIR="$runtime_dir" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+      systemctl --user daemon-reload >/dev/null 2>&1 || true
+    if ! runuser -u "$user" -- env \
+      XDG_RUNTIME_DIR="$runtime_dir" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+      systemctl --user is-active --quiet g304-kde-daemon.service >/dev/null 2>&1; then
+      runuser -u "$user" -- env \
+        XDG_RUNTIME_DIR="$runtime_dir" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+        %{_bindir}/%{name} stop-daemon >/dev/null 2>&1 || true
+    fi
+    runuser -u "$user" -- env \
+      XDG_RUNTIME_DIR="$runtime_dir" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+      systemctl --user restart g304-kde-daemon.service >/dev/null 2>&1 || true
+  done
+fi
+
 echo "g304-kde installed successfully!"
-echo "Enable background daemon for your user with:"
-echo "  systemctl --user daemon-reload"
-echo "  systemctl --user enable --now g304-kde-daemon.service"
+echo "Background daemon (g304-kde-daemon.service) is enabled automatically on login and stays active after closing the GUI."
 echo "(If /dev/hidraw* reports PermissionDenied, unplug and replug the USB Lightspeed receiver once.)"
+
+%preun
+if [ "$1" -eq 0 ]; then
+  if [ -d /run/user ] && command -v runuser >/dev/null 2>&1; then
+    for runtime_dir in /run/user/*; do
+      [ -S "$runtime_dir/bus" ] || continue
+      uid="${runtime_dir##*/}"
+      case "$uid" in
+        ''|*[!0-9]*) continue ;;
+      esac
+      [ "$uid" -ge 1000 ] || continue
+      user="$(getent passwd "$uid" 2>/dev/null | cut -d: -f1 || true)"
+      [ -n "$user" ] || continue
+      if command -v systemctl >/dev/null 2>&1; then
+        runuser -u "$user" -- env \
+          XDG_RUNTIME_DIR="$runtime_dir" \
+          DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+          systemctl --user stop g304-kde-daemon.service >/dev/null 2>&1 || true
+      fi
+      runuser -u "$user" -- env \
+        XDG_RUNTIME_DIR="$runtime_dir" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+        %{_bindir}/%{name} stop-daemon >/dev/null 2>&1 || true
+    done
+  fi
+fi
 
 %postun
 if command -v udevadm >/dev/null 2>&1; then
@@ -101,11 +170,31 @@ fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor >/dev/null 2>&1 || true
 fi
+if [ "$1" -eq 0 ]; then
+  if [ -d /run/user ] && command -v systemctl >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
+    for runtime_dir in /run/user/*; do
+      [ -S "$runtime_dir/bus" ] || continue
+      uid="${runtime_dir##*/}"
+      case "$uid" in
+        ''|*[!0-9]*) continue ;;
+      esac
+      [ "$uid" -ge 1000 ] || continue
+      user="$(getent passwd "$uid" 2>/dev/null | cut -d: -f1 || true)"
+      [ -n "$user" ] || continue
+      runuser -u "$user" -- env \
+        XDG_RUNTIME_DIR="$runtime_dir" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+        systemctl --user daemon-reload >/dev/null 2>&1 || true
+    done
+  fi
+fi
 
 %files
-%{_bindir}/${PKG_NAME}
+%{_bindir}/%{name}
 %{_datadir}/applications/g304-kde.desktop
 %{_userunitdir}/g304-kde-daemon.service
+%{_userunitdir}/graphical-session.target.wants/g304-kde-daemon.service
+%config(noreplace) %{_sysconfdir}/xdg/autostart/g304-kde-daemon.desktop
 %{_udevrulesdir}/70-logitech-g304.rules
 %{_datadir}/icons/hicolor/*/apps/g304-kde.*
 %{_docdir}/%{name}/README.md

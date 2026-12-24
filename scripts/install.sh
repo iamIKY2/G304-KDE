@@ -43,9 +43,11 @@ sudo cp "$PROJECT_DIR/assets/70-logitech-g304.rules" "$UDEV_DST"
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=hidraw
 
-echo "==> 5. Cài systemd --user service chạy nền cùng KDE Plasma 6..."
+echo "==> 5. Cài systemd --user service & XDG autostart chạy nền cùng KDE Plasma 6..."
 mkdir -p "$(dirname "$SYSTEMD_DST")"
 cp "$PROJECT_DIR/assets/g304-kde-daemon.service" "$SYSTEMD_DST"
+mkdir -p "$HOME/.config/autostart"
+sed "s|%h|$HOME|g" "$PROJECT_DIR/assets/g304-kde-daemon.desktop" > "$HOME/.config/autostart/g304-kde-daemon.desktop"
 systemctl --user daemon-reload
 systemctl --user enable g304-kde-daemon.service
 systemctl --user restart g304-kde-daemon.service

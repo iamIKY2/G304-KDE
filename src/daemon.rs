@@ -136,17 +136,18 @@ enum EngineBackend {
 
 impl EngineHandle {
     /// Connect to an already-running `g304-kde daemon` over Unix IPC for shared live sync,
-    /// or spawn a local embedded engine if no daemon is running.
+    /// automatically starting the background daemon if it is not yet running so closing the GUI
+    /// window never disables DPI button capture, LED sync, or KWin sensitivity control.
     pub fn connect_or_spawn(initial_config: AppConfig) -> Self {
-        if let Ok(IpcResponse::State { mut state }) = ipc::send_request(&IpcRequest::GetState) {
+        if let Some(state) = ensure_background_daemon() {
             info!(
-                "Đã liên kết chung với daemon g304-kde qua {}",
+                "Đã liên kết chung với daemon nền g304-kde qua {}",
                 ipc::socket_path().display()
             );
-            state.shared_daemon_connected = true;
             return Self(Self::spawn_remote_client(state));
         }
 
+        warn!("Không thể khởi chạy daemon nền độc lập — chuyển sang chế độ cục bộ trong GUI");
         Self(Self::spawn_local(initial_config))
     }
 
@@ -332,8 +333,93 @@ fn engine_cmd_to_ipc(cmd: EngineCommand) -> Option<IpcRequest> {
     }
 }
 
+fn wait_for_daemon_ipc(timeout: Duration) -> Option<LiveState> {
+    let deadline = Instant::now() + timeout;
+    while Instant::now() < deadline {
+        if let Ok(IpcResponse::State { mut state }) = ipc::send_request(&IpcRequest::GetState) {
+            state.shared_daemon_connected = true;
+            return Some(state);
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    None
+}
+
+fn try_start_systemd_user_daemon() -> bool {
+    let status = std::process::Command::new("systemctl")
+        .args(["--user", "start", "g304-kde-daemon.service"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+    matches!(status, Ok(s) if s.success())
+}
+
+fn spawn_detached_daemon_process() -> bool {
+    use std::os::unix::process::CommandExt;
+
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("daemon")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    // Detach into its own session so closing the GUI window or terminal never stops the daemon.
+    // SAFETY: `setsid()` is async-signal-safe and requires no Rust allocations.
+    unsafe {
+        cmd.pre_exec(|| {
+            if libc::setsid() == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    match cmd.spawn() {
+        Ok(_) => true,
+        Err(e) => {
+            warn!("Không thể khởi chạy tiến trình daemon nền độc lập: {e}");
+            false
+        }
+    }
+}
+
+/// Ensure a background `g304-kde daemon` is running (preferring systemd --user, falling back to
+/// a detached background process) and return its live state once IPC is reachable.
+pub fn ensure_background_daemon() -> Option<LiveState> {
+    if let Ok(IpcResponse::State { mut state }) = ipc::send_request(&IpcRequest::GetState) {
+        state.shared_daemon_connected = true;
+        return Some(state);
+    }
+
+    if try_start_systemd_user_daemon()
+        && let Some(state) = wait_for_daemon_ipc(Duration::from_millis(1500))
+    {
+        info!("Đã tự động khởi chạy dịch vụ systemd g304-kde-daemon.service");
+        return Some(state);
+    }
+
+    if spawn_detached_daemon_process()
+        && let Some(state) = wait_for_daemon_ipc(Duration::from_millis(1500))
+    {
+        info!("Đã tự động khởi chạy tiến trình daemon nền g304-kde độc lập");
+        return Some(state);
+    }
+
+    None
+}
+
 /// Run the standalone headless background daemon with shared Unix socket IPC (blocks until SIGINT/SIGTERM).
 pub fn run_headless_daemon(config: AppConfig) -> Result<()> {
+    if ipc::is_daemon_running() {
+        info!(
+            "Daemon g304-kde đã đang chạy tại {} — không cần khởi chạy trùng lặp.",
+            ipc::socket_path().display()
+        );
+        return Ok(());
+    }
+
     info!("Khởi động daemon g304-kde (HID++ 2.0 + LED 0x8070 + IPC) cho KDE Plasma 6.3.6...");
     let listener = ipc::bind_server()?;
     info!(
@@ -412,6 +498,7 @@ fn spawn_ipc_server_thread(
                                     }
                                     IpcRequest::RefreshTelemetry => EngineCommand::RefreshTelemetry,
                                     IpcRequest::TestOsd => EngineCommand::TestOsd,
+                                    IpcRequest::Shutdown => EngineCommand::Shutdown,
                                     IpcRequest::GetState => unreachable!(),
                                 };
                                 if tx.send(Envelope { cmd, reply: Some(rtx) }).is_ok() {
@@ -461,7 +548,7 @@ fn run_engine_loop(
             let reply_msg = match env.cmd {
                 EngineCommand::Shutdown => {
                     stop.store(true, Ordering::SeqCst);
-                    None
+                    Some("Đang dừng daemon g304-kde...".to_string())
                 }
                 EngineCommand::UpdateConfig(mut new_cfg) => {
                     new_cfg.sanitize();

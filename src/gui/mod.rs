@@ -202,10 +202,13 @@ impl G304App {
                         if snap.shared_daemon_connected {
                             draw_status_dot(ui, COLOR_OK, 4.5);
                             ui.label(
-                                RichText::new("Liên kết chung Daemon nền")
+                                RichText::new("Daemon nền đang chạy (tắt app vẫn hoạt động)")
                                     .size(11.5)
                                     .strong()
                                     .color(COLOR_OK),
+                            )
+                            .on_hover_text(
+                                "Dịch vụ nền đang chạy độc lập — bạn có thể đóng cửa sổ này mà nút DPI, đèn LED và KWin vẫn hoạt động ngầm.",
                             );
                         } else {
                             draw_status_dot(ui, PLASMA_BLUE, 4.5);

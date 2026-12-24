@@ -112,17 +112,13 @@ Tải gói mới nhất từ **GitHub Releases** (hoặc **Actions → Artifacts
 **Parrot OS / Debian / Ubuntu (`.deb`):**
 ```bash
 sudo apt install ./g304-kde_<version>_amd64.deb
-systemctl --user daemon-reload
-systemctl --user enable --now g304-kde-daemon.service
 ```
 
 **Fedora KDE (`.rpm`):**
 ```bash
 sudo dnf install ./g304-kde-<version>-1.*.x86_64.rpm
-systemctl --user daemon-reload
-systemctl --user enable --now g304-kde-daemon.service
 ```
-*(Có thể tự đóng gói `.rpm` cục bộ trên Fedora bằng `./scripts/build-rpm.sh` — cần cài `rpm-build`.)*
+*(Gói `.deb` và `.rpm` tự động bật và khởi chạy daemon chạy nền `g304-kde-daemon.service` cùng XDG autostart — khi bạn đóng cửa sổ GUI, nút DPI vật lý, đèn LED và KWin vẫn tiếp tục hoạt động ngầm. Có thể tự đóng gói cục bộ bằng `./scripts/build-deb.sh` hoặc `./scripts/build-rpm.sh`.)*
 
 ### Cách 2: Cài đặt tự động bằng script từ mã nguồn
 
@@ -237,6 +233,9 @@ g304-kde gui
 # Chạy daemon nền (lắng nghe nút DPI, đồng bộ LED, KWin, OSD & mở IPC)
 g304-kde daemon
 
+# Dừng daemon nền (nếu đang chạy)
+g304-kde stop-daemon
+
 # Kiểm tra trạng thái chuột, mức pin, đèn LED, IPC và thiết bị KWin
 g304-kde status
 
@@ -284,9 +283,11 @@ assets/
 │   └── g304-kde-64.rgba         # Icon RGBA nhúng trong GUI
 ├── 70-logitech-g304.rules       # udev rule cấp quyền /dev/hidraw*
 ├── g304-kde.desktop             # Launcher KDE Plasma 6
+├── g304-kde-daemon.desktop      # XDG Autostart dự phòng cho phiên không dùng systemd
 └── g304-kde-daemon.service      # Dịch vụ systemd --user
 scripts/
 ├── install.sh                   # Script build & cài đặt tự động
+├── build-deb.sh                 # Script đóng gói .deb cho Debian/Ubuntu/Parrot OS
 └── build-rpm.sh                 # Script đóng gói .rpm cho Fedora
 src/
 ├── main.rs                      # Điểm vào CLI / GUI / Daemon

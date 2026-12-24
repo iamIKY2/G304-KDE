@@ -28,6 +28,8 @@ enum Command {
     Gui,
     /// Chạy nền lắng nghe nút DPI vật lý G304, đồng bộ đèn LED & KDE OSD + mở IPC chung
     Daemon,
+    /// Dừng daemon chạy nền g304-kde (nếu đang chạy)
+    StopDaemon,
     /// Kiểm tra trạng thái chuột G304, pin, đèn LED và KWin Plasma 6.3.6
     Status,
     /// Đặt DPI phần cứng trực tiếp trên chuột G304 (200..=12000, bước 50)
@@ -91,6 +93,20 @@ fn main() -> Result<()> {
     match cli.command.unwrap_or(Command::Gui) {
         Command::Gui => g304_kde::gui::run_gui(cfg),
         Command::Daemon => run_headless_daemon(cfg),
+        Command::StopDaemon => {
+            match ipc::send_request(&IpcRequest::Shutdown) {
+                Ok(IpcResponse::Ok { message, .. }) => {
+                    println!("{message}");
+                }
+                Ok(_) => {
+                    println!("Đã gửi yêu cầu dừng daemon g304-kde.");
+                }
+                Err(_) => {
+                    println!("Daemon g304-kde hiện không chạy.");
+                }
+            }
+            Ok(())
+        }
         Command::Status => {
             println!("=== Logitech G304 — KDE Plasma 6.3.6 ===");
             println!("File cấu hình: {}", AppConfig::config_path().display());

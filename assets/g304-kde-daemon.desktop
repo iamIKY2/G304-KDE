@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Logitech G304 Background Daemon
+Comment=Chạy nền lắng nghe nút DPI, đèn LED và độ nhạy KWin cho chuột Logitech G304
+Exec=%h/.local/bin/g304-kde daemon
+Icon=g304-kde
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel
+X-systemd-skip=true

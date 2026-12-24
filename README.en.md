@@ -111,17 +111,13 @@ Download the latest package from **GitHub Releases** (or **Actions → Artifacts
 **Debian / Ubuntu / Parrot OS (`.deb`):**
 ```bash
 sudo apt install ./g304-kde_<version>_amd64.deb
-systemctl --user daemon-reload
-systemctl --user enable --now g304-kde-daemon.service
 ```
 
 **Fedora KDE (`.rpm`):**
 ```bash
 sudo dnf install ./g304-kde-<version>-1.*.x86_64.rpm
-systemctl --user daemon-reload
-systemctl --user enable --now g304-kde-daemon.service
 ```
-*(You can also build the `.rpm` locally on Fedora with `./scripts/build-rpm.sh` — requires `rpm-build`.)*
+*(Both `.deb` and `.rpm` packages automatically enable and start `g304-kde-daemon.service` with an XDG autostart fallback — closing the GUI window keeps the physical DPI button, LED sync, and KWin sensitivity active in the background. You can also build packages locally with `./scripts/build-deb.sh` or `./scripts/build-rpm.sh`.)*
 
 ### Option 2: Automated install script from source (Recommended)
 
@@ -235,6 +231,9 @@ g304-kde gui
 # Run the background daemon (DPI button listener, LED/KWin/OSD sync & IPC server)
 g304-kde daemon
 
+# Stop the background daemon (if running)
+g304-kde stop-daemon
+
 # Check mouse status, battery, LED, IPC, and KWin input device
 g304-kde status
 
@@ -286,9 +285,11 @@ assets/
 │   └── g304-kde-64.rgba         # Embedded RGBA window icon for GUI
 ├── 70-logitech-g304.rules       # udev rule for /dev/hidraw* access
 ├── g304-kde.desktop             # KDE Plasma 6 desktop launcher
+├── g304-kde-daemon.desktop      # XDG autostart fallback for non-systemd sessions
 └── g304-kde-daemon.service      # systemd --user service unit
 scripts/
 ├── install.sh                   # Automated build & install script
+├── build-deb.sh                 # Debian/Ubuntu/Parrot OS .deb packaging script
 └── build-rpm.sh                 # Fedora .rpm packaging script
 src/
 ├── main.rs                      # CLI / GUI / Daemon entry point

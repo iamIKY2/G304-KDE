@@ -34,107 +34,19 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked
 
-      - name: Determine package version & architecture
+      - name: Build .deb package
         id: meta
         run: |
           VERSION="$(awk -F'"' '/^version =/{print $2; exit}' Cargo.toml)"
           ARCH="$(dpkg --print-architecture)"
+          DEB_FILE="${PKG_NAME}_${VERSION}_${ARCH}.deb"
+          chmod +x scripts/build-deb.sh
+          FORCE_CARGO_BUILD=0 ./scripts/build-deb.sh "$PWD"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "arch=${ARCH}" >> "$GITHUB_OUTPUT"
-          echo "deb_file=${PKG_NAME}_${VERSION}_${ARCH}.deb" >> "$GITHUB_OUTPUT"
-
-      - name: Assemble .deb package structure
-        run: |
-          VERSION="${{ steps.meta.outputs.version }}"
-          ARCH="${{ steps.meta.outputs.arch }}"
-          DEB_DIR="pkg/${PKG_NAME}_${VERSION}_${ARCH}"
-
-          mkdir -p \
-            "${DEB_DIR}/DEBIAN" \
-            "${DEB_DIR}/usr/bin" \
-            "${DEB_DIR}/usr/share/applications" \
-            "${DEB_DIR}/usr/share/icons/hicolor/scalable/apps" \
-            "${DEB_DIR}/usr/lib/systemd/user" \
-            "${DEB_DIR}/lib/udev/rules.d" \
-            "${DEB_DIR}/usr/share/doc/${PKG_NAME}"
-
-          # Binary
-          install -m 755 "target/release/${PKG_NAME}" "${DEB_DIR}/usr/bin/${PKG_NAME}"
-
-          # Desktop launcher (point Exec to /usr/bin/g304-kde)
-          sed "s|%h/.local/bin/g304-kde|/usr/bin/g304-kde|g" \
-            "assets/g304-kde.desktop" > "${DEB_DIR}/usr/share/applications/g304-kde.desktop"
-          chmod 644 "${DEB_DIR}/usr/share/applications/g304-kde.desktop"
-
-          # systemd user unit (point ExecStart to /usr/bin/g304-kde)
-          sed "s|%h/.local/bin/g304-kde|/usr/bin/g304-kde|g" \
-            "assets/g304-kde-daemon.service" > "${DEB_DIR}/usr/lib/systemd/user/g304-kde-daemon.service"
-          chmod 644 "${DEB_DIR}/usr/lib/systemd/user/g304-kde-daemon.service"
-
-          # udev rule (priority < 73 so systemd 73-seat-late.rules applies TAG+="uaccess")
-          install -m 644 "assets/70-logitech-g304.rules" \
-            "${DEB_DIR}/lib/udev/rules.d/70-logitech-g304.rules"
-
-          # Icons
-          install -m 644 "assets/icons/g304-kde.svg" \
-            "${DEB_DIR}/usr/share/icons/hicolor/scalable/apps/g304-kde.svg"
-          for size in 48 64 128 256 512; do
-            if [ -f "assets/icons/g304-kde-${size}.png" ]; then
-              mkdir -p "${DEB_DIR}/usr/share/icons/hicolor/${size}x${size}/apps"
-              install -m 644 "assets/icons/g304-kde-${size}.png" \
-                "${DEB_DIR}/usr/share/icons/hicolor/${size}x${size}/apps/g304-kde.png"
-            fi
-          done
-
-          # Docs / License
-          install -m 644 README.md "${DEB_DIR}/usr/share/doc/${PKG_NAME}/README.md"
-          if [ -f LICENSE ]; then
-            install -m 644 LICENSE "${DEB_DIR}/usr/share/doc/${PKG_NAME}/copyright"
-          fi
-
-          # Control file
-          INSTALLED_SIZE="$(du -sk "${DEB_DIR}" | cut -f1)"
-          cat > "${DEB_DIR}/DEBIAN/control" <<EOF
-          Package: ${PKG_NAME}
-          Version: ${VERSION}
-          Section: utils
-          Priority: optional
-          Architecture: ${ARCH}
-          Installed-Size: ${INSTALLED_SIZE}
-          Maintainer: iamiky <iamiky@users.noreply.github.com>
-          Depends: libc6, libgcc-s1
-          Recommends: fonts-noto-core, udev, systemd
-          Description: Logitech G304/G305 DPI & LED controller for KDE Plasma 6
-           Pure Rust controller for Logitech G304/G305 (046d:4074) using HID++ 2.0.
-           Syncs physical DPI button, RGB LED, hardware DPI, polling rate, KWin
-           pointer acceleration, and native KDE Plasma 6 OSD notifications.
-          EOF
-
-          # Post-install script
-          cat > "${DEB_DIR}/DEBIAN/postinst" <<'EOF'
-          #!/bin/sh
-          set -e
-          if [ "$1" = "configure" ]; then
-            if command -v udevadm >/dev/null 2>&1; then
-              udevadm control --reload-rules >/dev/null 2>&1 || true
-              udevadm trigger --subsystem-match=hidraw >/dev/null 2>&1 || true
-            fi
-            if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-              gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
-            fi
-            echo "g304-kde installed successfully!"
-            echo "Enable background daemon for your user with:"
-            echo "  systemctl --user daemon-reload"
-            echo "  systemctl --user enable --now g304-kde-daemon.service"
-            echo "(If /dev/hidraw* reports PermissionDenied, unplug and replug the USB Lightspeed receiver once.)"
-          fi
-          exit 0
-          EOF
-          chmod 755 "${DEB_DIR}/DEBIAN/postinst"
-
-          dpkg-deb --build --root-owner-group "${DEB_DIR}"
-          mv "${DEB_DIR}.deb" "${{ steps.meta.outputs.deb_file }}"
-          ls -lh "${{ steps.meta.outputs.deb_file }}"
+          echo "deb_file=${DEB_FILE}" >> "$GITHUB_OUTPUT"
+          ls -lh "${DEB_FILE}"
+          dpkg-deb -c "${DEB_FILE}"
 
       - name: Upload .deb artifact
         uses: actions/upload-artifact@v4

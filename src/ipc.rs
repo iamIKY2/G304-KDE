@@ -25,6 +25,7 @@ pub enum IpcRequest {
     SetKwin { accel: f64, profile: AccelProfile },
     RefreshTelemetry,
     TestOsd,
+    Shutdown,
 }
 
 /// Responses returned by the shared `g304-kde daemon`.
@@ -133,5 +134,12 @@ mod tests {
             }
             _ => panic!("unexpected variant"),
         }
+    }
+
+    #[test]
+    fn ipc_shutdown_roundtrip_toml() {
+        let encoded = toml::to_string(&IpcRequest::Shutdown).expect("serialize");
+        let decoded: IpcRequest = toml::from_str(&encoded).expect("deserialize");
+        assert!(matches!(decoded, IpcRequest::Shutdown));
     }
 }
