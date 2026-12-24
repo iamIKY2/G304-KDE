@@ -13,8 +13,16 @@ if ! command -v rpmbuild >/dev/null 2>&1; then
     exit 1
 fi
 
+if ! command -v cargo >/dev/null 2>&1 && [[ -x "$HOME/.cargo/bin/cargo" ]]; then
+    export PATH="$HOME/.cargo/bin:$PATH"
+fi
+
 echo "==> 1. Build bản release ($PKG_NAME v$VERSION cho $ARCH)..."
 if [[ ! -x "$PROJECT_DIR/target/release/$PKG_NAME" ]] || [[ "${FORCE_CARGO_BUILD:-1}" == "1" ]]; then
+    if ! command -v cargo >/dev/null 2>&1; then
+        echo "Lỗi: Không tìm thấy cargo trong PATH. Hãy chạy: source \"\$HOME/.cargo/env\"" >&2
+        exit 1
+    fi
     (cd "$PROJECT_DIR" && cargo build --release --locked)
 fi
 

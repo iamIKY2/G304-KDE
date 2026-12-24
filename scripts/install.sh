@@ -10,6 +10,14 @@ SYSTEMD_DST="$HOME/.config/systemd/user/g304-kde-daemon.service"
 UDEV_DST="/etc/udev/rules.d/70-logitech-g304.rules"
 UDEV_LEGACY="/etc/udev/rules.d/99-logitech-g304.rules"
 
+if ! command -v cargo >/dev/null 2>&1 && [[ -x "$HOME/.cargo/bin/cargo" ]]; then
+    export PATH="$HOME/.cargo/bin:$PATH"
+fi
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "Lỗi: Không tìm thấy cargo trong PATH. Hãy chạy: source \"\$HOME/.cargo/env\"" >&2
+    exit 1
+fi
+
 echo "==> 1. Build bản release..."
 (cd "$PROJECT_DIR" && cargo build --release)
 
